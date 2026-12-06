@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2027 Yam Khoon Tor. All rights reserved.
+  Companion app to "Geodesy Made Simple". Not to be copied for others,
+  redistributed, sold or published, in original or modified form, without
+  the written permission of the author. See COPYRIGHT.txt.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Part III Solver: Geodesy Made Simple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4EF; --sheet:#FFFFFF; --ink:#1E2B3A; --pencil:#5E6B66; --grid:#D9DFD5;
+  --staff:#B3261E; --ok:#2F6B4F; --accent-soft:#E7ECE4; --focus:#2B5C8A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131A1F; --sheet:#1B242B; --ink:#E6ECE8; --pencil:#9AA8A2; --grid:#2C3740;
+    --staff:#F0786A; --ok:#7CC8A0; --accent-soft:#222D35; --focus:#8EB8E0;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131A1F; --sheet:#1B242B; --ink:#E6ECE8; --pencil:#9AA8A2; --grid:#2C3740;
+  --staff:#F0786A; --ok:#7CC8A0; --accent-soft:#222D35; --focus:#8EB8E0;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:650;line-height:1.2;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+header.top h1{font-size:clamp(1.5rem,3vw,2.1rem)}
+header.top p{margin:4px 0 0;color:var(--pencil);max-width:60ch}
+.theme-btn{background:none;border:1px solid var(--grid);color:var(--ink);border-radius:6px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+nav.rail{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:2px}
+nav.rail button{display:grid;grid-template-columns:2.2em 1fr;align-items:baseline;text-align:left;background:none;border:0;border-left:3px solid transparent;
+  color:var(--ink);font:inherit;font-size:.95rem;padding:8px 10px;cursor:pointer;border-radius:0 6px 6px 0}
+nav.rail button .n{font-family:"Source Serif 4",Georgia,serif;color:var(--pencil);font-weight:650}
+nav.rail button[aria-selected="true"]{border-left-color:var(--staff);background:var(--accent-soft)}
+nav.rail button[aria-selected="true"] .n{color:var(--staff)}
+nav.rail button:hover{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.panel{display:none}
+.panel.active{display:block}
+.panel h2{font-size:1.5rem;margin-bottom:4px}
+.panel .q{color:var(--pencil);margin:0 0 16px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;align-items:start}
+.inputs{background:var(--sheet);border:1px solid var(--grid);border-radius:8px;padding:16px}
+.inputs label{display:block;font-size:.85rem;color:var(--pencil);margin:10px 0 4px}
+.inputs label:first-child{margin-top:0}
+.inputs input,.inputs select,.inputs textarea{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--grid);border-radius:6px;padding:7px 9px}
+.inputs textarea{min-height:120px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.reset{margin-top:14px;background:none;border:1px solid var(--grid);color:var(--ink);font:inherit;font-size:.85rem;padding:6px 10px;border-radius:6px;cursor:pointer;width:100%}
+/* the field-book working sheet: ruled lines and a red margin */
+.sheet{position:relative;background:var(--sheet);border:1px solid var(--grid);border-radius:8px;padding:16px 18px 18px 46px;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--grid) 27px,var(--grid) 28px);
+  background-position:0 10px;min-height:200px;overflow-x:auto}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:30px;width:2px;background:var(--staff);opacity:.7}
+.sheet .step{margin:0 0 6px;line-height:28px}
+.sheet .step b{font-weight:600}
+.sheet .eq{font-family:"Source Serif 4",Georgia,serif;font-size:1.05rem}
+.sheet .verdict{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:4px;font-weight:600}
+.verdict.yes{color:#fff;background:var(--staff)}
+.verdict.no{color:#fff;background:var(--ok)}
+:root[data-theme="dark"] .verdict.yes,:root[data-theme="dark"] .verdict.no{color:#131A1F}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .verdict.yes,:root:not([data-theme="light"]) .verdict.no{color:#131A1F}}
+table.t{border-collapse:collapse;margin:6px 0 10px;font-size:.95rem;background:var(--sheet)}
+table.t th,table.t td{border:1px solid var(--grid);padding:4px 10px;text-align:right}
+table.t th{font-weight:600;color:var(--pencil);text-align:center}
+table.t td:first-child,table.t th:first-child{text-align:left}
+.note{color:var(--pencil);font-size:.9rem;margin-top:8px}
+svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
+.plot .axis{stroke:var(--pencil);stroke-width:1}
+.plot .gridl{stroke:var(--grid);stroke-width:1}
+.plot .ell1{fill:none;stroke:var(--ink);stroke-width:2}
+.plot .ell2{fill:none;stroke:var(--staff);stroke-width:2;stroke-dasharray:6 4}
+.plot .pt{fill:var(--staff)}
+.plot text{fill:var(--pencil);font-size:11px;font-family:"Public Sans",system-ui,sans-serif}
+.plot .curve{fill:none;stroke:var(--ink);stroke-width:2}
+.plot .tail{fill:var(--staff);opacity:.25}
+.plot .zline{stroke:var(--staff);stroke-width:2}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;flex-direction:row;overflow-x:auto;background:var(--paper);padding:6px 0;border-bottom:1px solid var(--grid)}
+  nav.rail button{grid-template-columns:auto auto;gap:6px;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0}
+  nav.rail button[aria-selected="true"]{border-bottom-color:var(--staff)}
+  .cols{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+.inputs textarea{font-family:ui-monospace,Consolas,monospace;font-size:.9rem}
+.back{font-size:.85rem;color:var(--pencil)}
+.back a{color:var(--pencil)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Part III Solver</h1>
+    <p>Calculators for Part III, Datums and Reference Frames (Chapters 5 to 7). Each opens with the values of a worked example; change any number to see the working update.</p>
+    <p class="back"><a href="index.html">All apps</a></p>
+  </div>
+  <button class="theme-btn" id="themeBtn" type="button">Switch theme</button>
+</header>
+
+<div class="layout">
+<nav class="rail" role="tablist" aria-label="Calculators">
+  <button role="tab" data-p="p1" aria-selected="true"><span class="n">6</span><span>Epoch propagation</span></button><button role="tab" data-p="p2"><span class="n">6</span><span>Velocity from Euler pole</span></button><button role="tab" data-p="p3"><span class="n">7</span><span>Helmert transformation</span></button><button role="tab" data-p="p4"><span class="n">7</span><span>Site calibration</span></button>
+</nav>
+
+<main>
+<section class="panel active" id="p1" role="tabpanel">
+  <h2>Moving coordinates from one epoch to another</h2>
+  <p class="q">Worked Example 6.1: X(t) = X(t₀) + V(t − t₀), with an illustrative velocity.</p>
+  <div class="cols">
+    <div class="inputs">
+      <div class="row2"><div><label for="b1t0">From epoch</label><input id="b1t0" type="number" step="any" value="2010.0"></div><div><label for="b1t1">To epoch</label><input id="b1t1" type="number" step="any" value="2027.0"></div></div><label for="b1e">Velocity east (mm/yr)</label><input id="b1e" type="number" step="any" value="25"><label for="b1n">Velocity north (mm/yr)</label><input id="b1n" type="number" step="any" value="-8"><label for="b1u">Velocity up (mm/yr)</label><input id="b1u" type="number" step="any" value="0">
+      <button class="reset" data-reset="p1" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p1" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p2" role="tabpanel">
+  <h2>Plate velocity at a station from an Euler pole</h2>
+  <p class="q">Section 6.5: enter a plate's rotation pole and rate (anticlockwise positive) from a published plate model. The values shown are for illustration only.</p>
+  <div class="cols">
+    <div class="inputs">
+      <div class="row2"><div><label for="b2pl">Pole latitude (°)</label><input id="b2pl" type="number" step="any" value="48.9"></div><div><label for="b2po">Pole longitude (°)</label><input id="b2po" type="number" step="any" value="-94.2"></div></div><label for="b2w">Rotation rate (°/Myr)</label><input id="b2w" type="number" step="any" value="0.34"><div class="row2"><div><label for="b2sl">Station latitude (°)</label><input id="b2sl" type="number" step="any" value="1.35"></div><div><label for="b2so">Station longitude (°)</label><input id="b2so" type="number" step="any" value="103.82"></div></div>
+      <button class="reset" data-reset="p2" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p2" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p3" role="tabpanel">
+  <h2>7-parameter Helmert transformation</h2>
+  <p class="q">Worked Example 7.1: illustrative parameters applied to BASE7. Always test published parameters on a known point pair.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="b3x">X (m)</label><input id="b3x" type="number" step="any" value="-1523736.118"><label for="b3y">Y (m)</label><input id="b3y" type="number" step="any" value="6191622.423"><label for="b3z">Z (m)</label><input id="b3z" type="number" step="any" value="151194.297"><div class="row3"><div><label for="b3tx">tX (m)</label><input id="b3tx" type="number" step="any" value="0.50"></div><div><label for="b3ty">tY (m)</label><input id="b3ty" type="number" step="any" value="-0.80"></div><div><label for="b3tz">tZ (m)</label><input id="b3tz" type="number" step="any" value="0.30"></div></div><div class="row3"><div><label for="b3rx">rX (″)</label><input id="b3rx" type="number" step="any" value="0.10"></div><div><label for="b3ry">rY (″)</label><input id="b3ry" type="number" step="any" value="-0.05"></div><div><label for="b3rz">rZ (″)</label><input id="b3rz" type="number" step="any" value="0.20"></div></div><label for="b3s">Scale (ppm)</label><input id="b3s" type="number" step="any" value="1.5"><label for="b3c">Rotation convention</label><select id="b3c"><option value="PV" selected>Position vector</option><option value="CF">Coordinate frame</option></select>
+      <button class="reset" data-reset="p3" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p3" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p4" role="tabpanel">
+  <h2>Site calibration: 2-D similarity with residuals</h2>
+  <p class="q">Worked Example 7.2: one point per line as name, grid E, grid N, local x, local y. Use four or more points spread around the site.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="b4t">Control points</label><textarea id="b4t" spellcheck="false">P1 1000.000 2000.000 497.623 501.236
+P2 1850.000 2050.000 1347.574 552.265
+P3 1900.000 2900.000 1396.560 1402.338
+P4 1050.000 2850.000 546.595 1351.311</textarea><b style='font-size:.9rem'>Transform a new point</b><div class="row2"><div><label for="b4e">Grid E</label><input id="b4e" type="number" step="any" value="1500"></div><div><label for="b4n">Grid N</label><input id="b4n" type="number" step="any" value="2500"></div></div>
+      <button class="reset" data-reset="p4" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p4" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+</div>
+<p class="note">All computations run in your browser. Geodetic formulas follow the book and its appendices; map projections use the Krüger series.</p>
+<p class="note">Copyright © 2027 Yam Khoon Tor. All rights reserved. Companion to <i>Geodesy Made Simple</i>. For the reader’s own study and professional work only; not to be copied for others, redistributed, sold or published, in original or modified form, without the author’s written permission. Results are for education and guidance and should be checked independently; the author accepts no liability for their use. Official Singapore datum information is published by the Singapore Land Authority.</p>
+</div>
+<script>
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value);
+function f(x,d=2){ if(!isFinite(x))return "–"; const s=(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toFixed(d); return s.replace("-","−");}
+function sg(x,d=2){const t=f(x,d);return (x>0&&parseFloat(t)!==0?"+":"")+t;}
+function pct(a){return (+(a*100).toFixed(3)).toString()+"%";}
+const step=(html)=>`<p class="step">${html}</p>`;
+const verdict=(flag,yesText,noText)=>`<span class="verdict ${flag?'yes':'no'}">${flag?yesText:noText}</span>`;
+function bad(msg){return step(`<b>Check the inputs:</b> ${msg}`);}
+const nums=t=>t.split(/[\s,;]+/).filter(x=>x!=="").map(Number).filter(x=>isFinite(x));
+const lines=(id)=>$(id).value.split("\n").map(l=>l.trim()).filter(l=>l!=="");
+function decs(arr){let m=0;arr.forEach(x=>{const s=String(x);const i=s.indexOf(".");if(i>=0)m=Math.max(m,s.length-i-1);});return m;}
+function tbl(head,rows){return `<table class="t"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr${r.bold?' style="font-weight:600"':''}>${(r.cells||r).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;}
+const DEG=Math.PI/180, RHO=206264.806;
+
+
+// Geodesy Made Simple – shared functions
+const ELL={WGS84:{a:6378137,f:1/298.257223563},GRS80:{a:6378137,f:1/298.257222101}};
+const D2R=Math.PI/180, S2R=Math.PI/648000;
+function ellp(name){const E=ELL[name]||ELL.WGS84;const e2=E.f*(2-E.f);return {a:E.a,f:E.f,e2:e2,e:Math.sqrt(e2),b:E.a*(1-E.f)};}
+function radii(phi,el){const s=Math.sin(phi),w=1-el.e2*s*s;return {N:el.a/Math.sqrt(w),M:el.a*(1-el.e2)/Math.pow(w,1.5)};}
+function geo2xyz(latd,lond,h,el){const p=latd*D2R,l=lond*D2R,N=radii(p,el).N;
+ return [(N+h)*Math.cos(p)*Math.cos(l),(N+h)*Math.cos(p)*Math.sin(l),(N*(1-el.e2)+h)*Math.sin(p)];}
+function xyz2geo(X,Y,Z,el){const lon=Math.atan2(Y,X),p=Math.hypot(X,Y);let lat=Math.atan2(Z,p*(1-el.e2)),h=0;
+ for(let i=0;i<10;i++){const N=radii(lat,el).N;h=p/Math.cos(lat)-N;lat=Math.atan2(Z,p*(1-el.e2*N/(N+h)));}
+ return [lat/D2R,lon/D2R,h];}
+function dms2deg(d,m,s){const sg=(d<0||Object.is(d,-0))?-1:1;return sg*(Math.abs(d)+m/60+s/3600);}
+function deg2dms(x,dp=5){const sg=x<0?"-":"";x=Math.abs(x);let d=Math.floor(x),m=Math.floor((x-d)*60),s=((x-d)*60-m)*60;
+ if(+s.toFixed(dp)>=60){s=0;m++;} if(m>=60){m=0;d++;} return `${sg}${d}° ${String(m).padStart(2,"0")}′ ${s.toFixed(dp).padStart(dp+3,"0")}″`;}
+// Transverse Mercator, Krüger series (Karney 2011, n^3)
+function tmConst(el){const n=el.f/(2-el.f),A=el.a/(1+n)*(1+n*n/4+n**4/64);
+ return {n,A,al:[n/2-2*n*n/3+5*n**3/16,13*n*n/48-3*n**3/5,61*n**3/240],be:[n/2-2*n*n/3+37*n**3/96,n*n/48+n**3/15,17*n**3/480]};}
+function tmXiEta(latd,dlond,el,c){const phi=latd*D2R,w=dlond*D2R,e=el.e;
+ const t=Math.sinh(Math.atanh(Math.sin(phi))-e*Math.atanh(e*Math.sin(phi)));
+ const xp=Math.atan2(t,Math.cos(w)),ep=Math.atanh(Math.sin(w)/Math.sqrt(1+t*t));let xi=xp,eta=ep;
+ for(let j=0;j<3;j++){const k=2*(j+1);xi+=c.al[j]*Math.sin(k*xp)*Math.cosh(k*ep);eta+=c.al[j]*Math.cos(k*xp)*Math.sinh(k*ep);}
+ return [xi,eta];}
+function tmFwd(latd,lond,P,el){const c=tmConst(el);const [xi,eta]=tmXiEta(latd,lond-P.lon0,el,c);const [xi0]=tmXiEta(P.lat0,0,el,c);
+ return [P.FE+P.k0*c.A*eta,P.FN+P.k0*c.A*(xi-xi0)];}
+function tmInv(E,N,P,el){const c=tmConst(el);const [xi0]=tmXiEta(P.lat0,0,el,c);
+ const xi=(N-P.FN)/(P.k0*c.A)+xi0,eta=(E-P.FE)/(P.k0*c.A);let xp=xi,ep=eta;
+ for(let j=0;j<3;j++){const k=2*(j+1);xp-=c.be[j]*Math.sin(k*xi)*Math.cosh(k*eta);ep-=c.be[j]*Math.cos(k*xi)*Math.sinh(k*eta);}
+ const taup=Math.sin(xp)/Math.sqrt(Math.sinh(ep)**2+Math.cos(xp)**2),lam=Math.atan2(Math.sinh(ep),Math.cos(xp));
+ let tau=taup,e=el.e,e2=el.e2;
+ for(let i=0;i<8;i++){const s=Math.sinh(e*Math.atanh(e*tau/Math.sqrt(1+tau*tau)));const ti=tau*Math.sqrt(1+s*s)-s*Math.sqrt(1+tau*tau);
+  tau+=(taup-ti)/Math.sqrt(1+ti*ti)*(1+(1-e2)*tau*tau)/((1-e2)*Math.sqrt(1+tau*tau));}
+ return [Math.atan(tau)/D2R,P.lon0+lam/D2R];}
+function tmScaleConv(latd,lond,P,el){const d=1e-5;const [E0,N0]=tmFwd(latd,lond,P,el),[E1,N1]=tmFwd(latd,lond+d,P,el),[E2,N2]=tmFwd(latd+d,lond,P,el);
+ const phi=latd*D2R,R=radii(phi,el);const k=Math.hypot(E1-E0,N1-N0)/(R.N*Math.cos(phi)*d*D2R);
+ const gam=Math.atan2(-(E2-E0),N2-N0); // angle from grid north to true north, + east of CM
+ return {k,gamma:gam/D2R};}
+const PROJ={SVY21:{name:"SVY21 / Singapore TM",ell:"WGS84",lat0:dms2deg(1,22,0),lon0:dms2deg(103,50,0),k0:1,FE:28001.642,FN:38744.572},
+ UTM48N:{name:"UTM zone 48N",ell:"WGS84",lat0:0,lon0:105,k0:0.9996,FE:500000,FN:0}};
+// Linear algebra
+function solve(A,b){const n=A.length,M=A.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+  if(Math.abs(M[c][c])<1e-15)throw new Error("Singular system: check the points are not all in a line");
+  for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}
+ return M.map((r,i)=>r[n]/r[i]);}
+function inv(A){const n=A.length,cols=[];for(let j=0;j<n;j++)cols.push(solve(A,A.map((_,i)=>i===j?1:0)));return A.map((_,i)=>cols.map(c=>c[i]));}
+function lsq(A,l){const m=A[0].length,N=[...Array(m)].map(()=>Array(m).fill(0)),u=Array(m).fill(0);
+ A.forEach((r,i)=>{for(let a=0;a<m;a++){u[a]+=r[a]*l[i];for(let b=0;b<m;b++)N[a][b]+=r[a]*r[b];}});
+ const x=solve(N,u);const v=A.map((r,i)=>r.reduce((s,a,j)=>s+a*x[j],0)-l[i]);const dof=A.length-m;
+ const s0=dof>0?Math.sqrt(v.reduce((s,a)=>s+a*a,0)/dof):NaN;return {x,v,dof,s0};}
+// Helmert 7-parameter (PV: position vector; CF: coordinate frame)
+function helmert(X,p,conv){const sg=conv==="CF"?-1:1;const rx=sg*p.rx*S2R,ry=sg*p.ry*S2R,rz=sg*p.rz*S2R,s=1+p.s*1e-6;
+ return [p.tx+s*(X[0]-rz*X[1]+ry*X[2]),p.ty+s*(rz*X[0]+X[1]-rx*X[2]),p.tz+s*(-ry*X[0]+rx*X[1]+X[2])];}
+const fmtg=(x,dp=3)=>isFinite(x)?x.toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp}).replace(/,/g," "):"–";
+//if(typeof module!=="undefined")module.exports={ELL,ellp,radii,geo2xyz,xyz2geo,dms2deg,deg2dms,tmFwd,tmInv,tmScaleConv,PROJ,solve,inv,lsq,helmert};
+
+
+const renderers={};
+renderers["p1"]=function(){const dt=num('b1t1')-num('b1t0'),e=num('b1e')*dt,n=num('b1n')*dt,u=num('b1u')*dt;
+ return step(`<span class="eq">Δt</span> = ${f(dt,2)} years`)+step(`ΔE = ${f(num('b1e'),1)} × ${f(dt,2)} = <b>${sg(e/1000,3)} m</b>`)+step(`ΔN = ${f(num('b1n'),1)} × ${f(dt,2)} = <b>${sg(n/1000,3)} m</b>`)+step(`ΔU = <b>${sg(u/1000,3)} m</b>`)+
+ step(`Horizontal movement = <b>${f(Math.hypot(e,n)/1000,3)} m</b>`)+`<p class="note">Two surveys of the same mark in a global frame, ${f(dt,1)} years apart, would differ by this much with no real local movement.</p>`;};
+renderers["p2"]=function(){const w=num('b2w')*D2R/1e6,pl=num('b2pl')*D2R,po=num('b2po')*D2R,O=[w*Math.cos(pl)*Math.cos(po),w*Math.cos(pl)*Math.sin(po),w*Math.sin(pl)];
+ const r=geo2xyz(num('b2sl'),num('b2so'),0,ellp('WGS84')),V=[O[1]*r[2]-O[2]*r[1],O[2]*r[0]-O[0]*r[2],O[0]*r[1]-O[1]*r[0]];
+ const fi=num('b2sl')*D2R,la=num('b2so')*D2R,E=-Math.sin(la)*V[0]+Math.cos(la)*V[1],N=-Math.sin(fi)*Math.cos(la)*V[0]-Math.sin(fi)*Math.sin(la)*V[1]+Math.cos(fi)*V[2];
+ return step(`<span class="eq">v = Ω × r</span>, rotated to east and north at the station`)+step(`Velocity east = <b>${sg(E*1000,1)} mm/yr</b>`)+step(`Velocity north = <b>${sg(N*1000,1)} mm/yr</b>`)+step(`Speed = ${f(Math.hypot(E,N)*1000,1)} mm/yr towards azimuth ${f((Math.atan2(E,N)/D2R+360)%360,0)}°`)+`<p class="note">Use the pole of a published plate model for real work.</p>`;};
+renderers["p3"]=function(){const X=[num('b3x'),num('b3y'),num('b3z')],p={tx:num('b3tx'),ty:num('b3ty'),tz:num('b3tz'),rx:num('b3rx'),ry:num('b3ry'),rz:num('b3rz'),s:num('b3s')},c=$('b3c').value,o=c==='PV'?'CF':'PV',a=helmert(X,p,c),b=helmert(X,p,o);
+ return step(`<span class="eq">X′ = T + (1 + s) R X</span>, ${c==='PV'?'position vector':'coordinate frame'} convention`)+
+ tbl(['','X (m)','Y (m)','Z (m)'],[['Original',f(X[0],3),f(X[1],3),f(X[2],3)],['Transformed',f(a[0],3),f(a[1],3),f(a[2],3)],['Change',sg(a[0]-X[0],3),sg(a[1]-X[1],3),sg(a[2]-X[2],3)]])+
+ step(`With the ${o==='PV'?'position vector':'coordinate frame'} convention instead, the result would differ by <b>${f(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),3)} m</b>.`);};
+renderers["p4"]=function(){const rows=lines('b4t').map(l=>l.split(/[\s,;]+/)).filter(r=>r.length>=5&&r.slice(1,5).every(v=>isFinite(+v)));
+ if(rows.length<2)return bad('at least two points are needed (four or more recommended).');const A=[],l=[];rows.forEach(r=>{const [E,N,x,y]=r.slice(1,5).map(Number);A.push([E,-N,1,0]);l.push(x);A.push([N,E,0,1]);l.push(y);});
+ let F;try{F=lsq(A,l);}catch(e){return bad(e.message);}const [a,b,tx,ty]=F.x,sc=Math.hypot(a,b),th=Math.atan2(b,a)/D2R,E=num('b4e'),N=num('b4n');
+ let s=step(`<span class="eq">x = aE − bN + t<sub>x</sub>, y = bE + aN + t<sub>y</sub></span>, fitted by least squares`)+
+ step(`Scale = ${f(sc,7)} (<b>${sg((sc-1)*1e6,1)} ppm</b>), rotation = <b>${deg2dms(th,1)}</b>`)+step(`Shifts: t<sub>x</sub> = ${f(tx,3)} m, t<sub>y</sub> = ${f(ty,3)} m`)+
+ tbl(['Point','vx (mm)','vy (mm)'],rows.map((r,i)=>[r[0],sg(F.v[2*i]*1000,1),sg(F.v[2*i+1]*1000,1)]))+step(`RMS residual = ${F.dof>0?'<b>'+f(F.s0*1000,1)+' mm</b> ('+F.dof+' degrees of freedom)':'– (no redundancy)'}`);
+ if(Math.abs(sc-1)>50e-6)s+=step(verdict(true,'Check','')+' scale differs from 1 by more than 50 ppm: check the projection, grid/ground setting and control points.');
+ if(rows.length<4)s+=step(verdict(true,'Warning','')+' fewer than four points gives little or no check on a bad point.');
+ return s+step(`<b>New point:</b> x = ${f(a*E-b*N+tx,3)} m, y = ${f(b*E+a*N+ty,3)} m`)+`<p class="note">Use only inside the area enclosed by the control points.</p>`;};
+const defaults={};
+document.querySelectorAll(".panel").forEach(p=>{defaults[p.id]={};p.querySelectorAll("input,select,textarea").forEach(el=>defaults[p.id][el.id]=el.value);
+  p.addEventListener("input",()=>run(p.id));p.addEventListener("change",()=>run(p.id));});
+function run(id){try{$("o_"+id).innerHTML=renderers[id]();}catch(err){$("o_"+id).innerHTML=bad("calculation error: "+err.message);}}
+document.querySelectorAll(".reset").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.reset;Object.entries(defaults[id]).forEach(([k,v])=>$(k).value=v);run(id);}));
+const tabs=[...document.querySelectorAll('nav.rail button')];
+function show(id){tabs.forEach(t=>t.setAttribute("aria-selected",t.dataset.p===id?"true":"false"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));run(id);
+  try{localStorage.setItem("gms3-tab",id)}catch(e){}}
+tabs.forEach(t=>t.addEventListener("click",()=>show(t.dataset.p)));
+document.querySelector("nav.rail").addEventListener("keydown",e=>{const i=tabs.findIndex(t=>t.getAttribute("aria-selected")==="true");
+  if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();const n=tabs[(i+1)%tabs.length];show(n.dataset.p);n.focus();}
+  if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();const n=tabs[(i-1+tabs.length)%tabs.length];show(n.dataset.p);n.focus();}});
+const root=document.documentElement;
+try{const th=localStorage.getItem("gms-theme");if(th)root.setAttribute("data-theme",th);}catch(e){}
+$("themeBtn").addEventListener("click",()=>{const dark=root.getAttribute("data-theme")?root.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  const next=dark?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("gms-theme",next)}catch(e){}});
+
+Object.keys(renderers).forEach(run);
+let start=Object.keys(renderers)[0];
+const h0=location.hash.slice(1);if(h0&&renderers[h0])start=h0;else{try{const s=localStorage.getItem("gms3-tab");if(s&&renderers[s])start=s;}catch(e){}}
+show(start);
+
+</script>
+</body>
+</html>

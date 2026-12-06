@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2027 Yam Khoon Tor. All rights reserved.
+  Companion app to "Geodesy Made Simple". Not to be copied for others,
+  redistributed, sold or published, in original or modified form, without
+  the written permission of the author. See COPYRIGHT.txt.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Part V Solver: Geodesy Made Simple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F4EF; --sheet:#FFFFFF; --ink:#1E2B3A; --pencil:#5E6B66; --grid:#D9DFD5;
+  --staff:#B3261E; --ok:#2F6B4F; --accent-soft:#E7ECE4; --focus:#2B5C8A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131A1F; --sheet:#1B242B; --ink:#E6ECE8; --pencil:#9AA8A2; --grid:#2C3740;
+    --staff:#F0786A; --ok:#7CC8A0; --accent-soft:#222D35; --focus:#8EB8E0;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131A1F; --sheet:#1B242B; --ink:#E6ECE8; --pencil:#9AA8A2; --grid:#2C3740;
+  --staff:#F0786A; --ok:#7CC8A0; --accent-soft:#222D35; --focus:#8EB8E0;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:650;line-height:1.2;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 48px}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+header.top h1{font-size:clamp(1.5rem,3vw,2.1rem)}
+header.top p{margin:4px 0 0;color:var(--pencil);max-width:60ch}
+.theme-btn{background:none;border:1px solid var(--grid);color:var(--ink);border-radius:6px;padding:6px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.layout{display:grid;grid-template-columns:230px 1fr;gap:24px;align-items:start}
+nav.rail{position:sticky;top:calc(16px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:2px}
+nav.rail button{display:grid;grid-template-columns:2.2em 1fr;align-items:baseline;text-align:left;background:none;border:0;border-left:3px solid transparent;
+  color:var(--ink);font:inherit;font-size:.95rem;padding:8px 10px;cursor:pointer;border-radius:0 6px 6px 0}
+nav.rail button .n{font-family:"Source Serif 4",Georgia,serif;color:var(--pencil);font-weight:650}
+nav.rail button[aria-selected="true"]{border-left-color:var(--staff);background:var(--accent-soft)}
+nav.rail button[aria-selected="true"] .n{color:var(--staff)}
+nav.rail button:hover{background:var(--accent-soft)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.panel{display:none}
+.panel.active{display:block}
+.panel h2{font-size:1.5rem;margin-bottom:4px}
+.panel .q{color:var(--pencil);margin:0 0 16px;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;align-items:start}
+.inputs{background:var(--sheet);border:1px solid var(--grid);border-radius:8px;padding:16px}
+.inputs label{display:block;font-size:.85rem;color:var(--pencil);margin:10px 0 4px}
+.inputs label:first-child{margin-top:0}
+.inputs input,.inputs select,.inputs textarea{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--grid);border-radius:6px;padding:7px 9px}
+.inputs textarea{min-height:120px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.reset{margin-top:14px;background:none;border:1px solid var(--grid);color:var(--ink);font:inherit;font-size:.85rem;padding:6px 10px;border-radius:6px;cursor:pointer;width:100%}
+/* the field-book working sheet: ruled lines and a red margin */
+.sheet{position:relative;background:var(--sheet);border:1px solid var(--grid);border-radius:8px;padding:16px 18px 18px 46px;
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--grid) 27px,var(--grid) 28px);
+  background-position:0 10px;min-height:200px;overflow-x:auto}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:30px;width:2px;background:var(--staff);opacity:.7}
+.sheet .step{margin:0 0 6px;line-height:28px}
+.sheet .step b{font-weight:600}
+.sheet .eq{font-family:"Source Serif 4",Georgia,serif;font-size:1.05rem}
+.sheet .verdict{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:4px;font-weight:600}
+.verdict.yes{color:#fff;background:var(--staff)}
+.verdict.no{color:#fff;background:var(--ok)}
+:root[data-theme="dark"] .verdict.yes,:root[data-theme="dark"] .verdict.no{color:#131A1F}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .verdict.yes,:root:not([data-theme="light"]) .verdict.no{color:#131A1F}}
+table.t{border-collapse:collapse;margin:6px 0 10px;font-size:.95rem;background:var(--sheet)}
+table.t th,table.t td{border:1px solid var(--grid);padding:4px 10px;text-align:right}
+table.t th{font-weight:600;color:var(--pencil);text-align:center}
+table.t td:first-child,table.t th:first-child{text-align:left}
+.note{color:var(--pencil);font-size:.9rem;margin-top:8px}
+svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
+.plot .axis{stroke:var(--pencil);stroke-width:1}
+.plot .gridl{stroke:var(--grid);stroke-width:1}
+.plot .ell1{fill:none;stroke:var(--ink);stroke-width:2}
+.plot .ell2{fill:none;stroke:var(--staff);stroke-width:2;stroke-dasharray:6 4}
+.plot .pt{fill:var(--staff)}
+.plot text{fill:var(--pencil);font-size:11px;font-family:"Public Sans",system-ui,sans-serif}
+.plot .curve{fill:none;stroke:var(--ink);stroke-width:2}
+.plot .tail{fill:var(--staff);opacity:.25}
+.plot .zline{stroke:var(--staff);stroke-width:2}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr}
+  nav.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;flex-direction:row;overflow-x:auto;background:var(--paper);padding:6px 0;border-bottom:1px solid var(--grid)}
+  nav.rail button{grid-template-columns:auto auto;gap:6px;white-space:nowrap;border-left:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0}
+  nav.rail button[aria-selected="true"]{border-bottom-color:var(--staff)}
+  .cols{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<style>
+.inputs textarea{font-family:ui-monospace,Consolas,monospace;font-size:.9rem}
+.back{font-size:.85rem;color:var(--pencil)}
+.back a{color:var(--pencil)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Part V Solver</h1>
+    <p>Calculators for Part V, The Geodesy Behind GNSS (Chapters 10 to 12). Each opens with the values of a worked example; change any number to see the working update.</p>
+    <p class="back"><a href="index.html">All apps</a></p>
+  </div>
+  <button class="theme-btn" id="themeBtn" type="button">Switch theme</button>
+</header>
+
+<div class="layout">
+<nav class="rail" role="tablist" aria-label="Calculators">
+  <button role="tab" data-p="p1" aria-selected="true"><span class="n">10</span><span>Satellite geometry (DOP)</span></button><button role="tab" data-p="p2"><span class="n">12</span><span>Antenna height</span></button><button role="tab" data-p="p3"><span class="n">12</span><span>GNSS height budget</span></button>
+</nav>
+
+<main>
+<section class="panel active" id="p1" role="tabpanel">
+  <h2>Satellite geometry and dilution of precision</h2>
+  <p class="q">Section 10.4: one satellite per line as azimuth and elevation in degrees, or click the sky plot to add a satellite and click a satellite to remove it. The shaded area is an obstruction, such as a building.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="d1t">Satellites (azimuth elevation)</label><textarea id="d1t" spellcheck="false">30 70
+100 40
+170 60
+230 25
+300 50
+350 80
+60 20
+140 15</textarea><div class="row2"><div><label for="d1a">Obstruction from azimuth (°)</label><input id="d1a" type="number" step="any" value="200"></div><div><label for="d1b">to azimuth (°)</label><input id="d1b" type="number" step="any" value="340"></div></div><div class="row2"><div><label for="d1o">up to elevation (°)</label><input id="d1o" type="number" step="any" value="0"></div><div><label for="d1m">Elevation mask (°)</label><input id="d1m" type="number" step="any" value="10"></div></div>
+      <button class="reset" data-reset="p1" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p1" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p2" role="tabpanel">
+  <h2>Slant height to vertical antenna height</h2>
+  <p class="q">Worked Example 12.1: h_v = √(s² − r²), then add the manufacturer's offset to the antenna reference point (ARP).</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="d2s">Slant height s (m)</label><input id="d2s" type="number" step="any" value="1.500"><label for="d2r">Antenna radius to slant mark r (m)</label><input id="d2r" type="number" step="any" value="0.0835"><label for="d2o">Offset from measurement point to ARP (m)</label><input id="d2o" type="number" step="any" value="0">
+      <button class="reset" data-reset="p2" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p2" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p3" role="tabpanel">
+  <h2>Uncertainty of a GNSS-derived reduced level</h2>
+  <p class="q">Section 12.2: σ<sub>H</sub> = √(σ<sub>h</sub>² + σ<sub>N</sub>² + …). Opens with RTK at 3 cm and SGEOID09 at about 5 cm.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="d3h">GNSS height σ_h (mm)</label><input id="d3h" type="number" step="any" value="30"><label for="d3n">Geoid model σ_N (mm)</label><input id="d3n" type="number" step="any" value="50"><label for="d3a">Antenna height (mm)</label><input id="d3a" type="number" step="any" value="2"><label for="d3p">Antenna model (mm)</label><input id="d3p" type="number" step="any" value="3"><label for="d3o">Other (mm)</label><input id="d3o" type="number" step="any" value="0"><label for="d3t">Work tolerance ± (mm)</label><input id="d3t" type="number" step="any" value="30">
+      <button class="reset" data-reset="p3" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p3" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+</div>
+<p class="note">All computations run in your browser. Geodetic formulas follow the book and its appendices; map projections use the Krüger series.</p>
+<p class="note">Copyright © 2027 Yam Khoon Tor. All rights reserved. Companion to <i>Geodesy Made Simple</i>. For the reader’s own study and professional work only; not to be copied for others, redistributed, sold or published, in original or modified form, without the author’s written permission. Results are for education and guidance and should be checked independently; the author accepts no liability for their use. Official Singapore datum information is published by the Singapore Land Authority.</p>
+</div>
+<script>
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value);
+function f(x,d=2){ if(!isFinite(x))return "–"; const s=(Math.abs(x)<0.5*Math.pow(10,-d)?0:x).toFixed(d); return s.replace("-","−");}
+function sg(x,d=2){const t=f(x,d);return (x>0&&parseFloat(t)!==0?"+":"")+t;}
+function pct(a){return (+(a*100).toFixed(3)).toString()+"%";}
+const step=(html)=>`<p class="step">${html}</p>`;
+const verdict=(flag,yesText,noText)=>`<span class="verdict ${flag?'yes':'no'}">${flag?yesText:noText}</span>`;
+function bad(msg){return step(`<b>Check the inputs:</b> ${msg}`);}
+const nums=t=>t.split(/[\s,;]+/).filter(x=>x!=="").map(Number).filter(x=>isFinite(x));
+const lines=(id)=>$(id).value.split("\n").map(l=>l.trim()).filter(l=>l!=="");
+function decs(arr){let m=0;arr.forEach(x=>{const s=String(x);const i=s.indexOf(".");if(i>=0)m=Math.max(m,s.length-i-1);});return m;}
+function tbl(head,rows){return `<table class="t"><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr>${rows.map(r=>`<tr${r.bold?' style="font-weight:600"':''}>${(r.cells||r).map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;}
+const DEG=Math.PI/180, RHO=206264.806;
+
+
+// Geodesy Made Simple – shared functions
+const ELL={WGS84:{a:6378137,f:1/298.257223563},GRS80:{a:6378137,f:1/298.257222101}};
+const D2R=Math.PI/180, S2R=Math.PI/648000;
+function ellp(name){const E=ELL[name]||ELL.WGS84;const e2=E.f*(2-E.f);return {a:E.a,f:E.f,e2:e2,e:Math.sqrt(e2),b:E.a*(1-E.f)};}
+function radii(phi,el){const s=Math.sin(phi),w=1-el.e2*s*s;return {N:el.a/Math.sqrt(w),M:el.a*(1-el.e2)/Math.pow(w,1.5)};}
+function geo2xyz(latd,lond,h,el){const p=latd*D2R,l=lond*D2R,N=radii(p,el).N;
+ return [(N+h)*Math.cos(p)*Math.cos(l),(N+h)*Math.cos(p)*Math.sin(l),(N*(1-el.e2)+h)*Math.sin(p)];}
+function xyz2geo(X,Y,Z,el){const lon=Math.atan2(Y,X),p=Math.hypot(X,Y);let lat=Math.atan2(Z,p*(1-el.e2)),h=0;
+ for(let i=0;i<10;i++){const N=radii(lat,el).N;h=p/Math.cos(lat)-N;lat=Math.atan2(Z,p*(1-el.e2*N/(N+h)));}
+ return [lat/D2R,lon/D2R,h];}
+function dms2deg(d,m,s){const sg=(d<0||Object.is(d,-0))?-1:1;return sg*(Math.abs(d)+m/60+s/3600);}
+function deg2dms(x,dp=5){const sg=x<0?"-":"";x=Math.abs(x);let d=Math.floor(x),m=Math.floor((x-d)*60),s=((x-d)*60-m)*60;
+ if(+s.toFixed(dp)>=60){s=0;m++;} if(m>=60){m=0;d++;} return `${sg}${d}° ${String(m).padStart(2,"0")}′ ${s.toFixed(dp).padStart(dp+3,"0")}″`;}
+// Transverse Mercator, Krüger series (Karney 2011, n^3)
+function tmConst(el){const n=el.f/(2-el.f),A=el.a/(1+n)*(1+n*n/4+n**4/64);
+ return {n,A,al:[n/2-2*n*n/3+5*n**3/16,13*n*n/48-3*n**3/5,61*n**3/240],be:[n/2-2*n*n/3+37*n**3/96,n*n/48+n**3/15,17*n**3/480]};}
+function tmXiEta(latd,dlond,el,c){const phi=latd*D2R,w=dlond*D2R,e=el.e;
+ const t=Math.sinh(Math.atanh(Math.sin(phi))-e*Math.atanh(e*Math.sin(phi)));
+ const xp=Math.atan2(t,Math.cos(w)),ep=Math.atanh(Math.sin(w)/Math.sqrt(1+t*t));let xi=xp,eta=ep;
+ for(let j=0;j<3;j++){const k=2*(j+1);xi+=c.al[j]*Math.sin(k*xp)*Math.cosh(k*ep);eta+=c.al[j]*Math.cos(k*xp)*Math.sinh(k*ep);}
+ return [xi,eta];}
+function tmFwd(latd,lond,P,el){const c=tmConst(el);const [xi,eta]=tmXiEta(latd,lond-P.lon0,el,c);const [xi0]=tmXiEta(P.lat0,0,el,c);
+ return [P.FE+P.k0*c.A*eta,P.FN+P.k0*c.A*(xi-xi0)];}
+function tmInv(E,N,P,el){const c=tmConst(el);const [xi0]=tmXiEta(P.lat0,0,el,c);
+ const xi=(N-P.FN)/(P.k0*c.A)+xi0,eta=(E-P.FE)/(P.k0*c.A);let xp=xi,ep=eta;
+ for(let j=0;j<3;j++){const k=2*(j+1);xp-=c.be[j]*Math.sin(k*xi)*Math.cosh(k*eta);ep-=c.be[j]*Math.cos(k*xi)*Math.sinh(k*eta);}
+ const taup=Math.sin(xp)/Math.sqrt(Math.sinh(ep)**2+Math.cos(xp)**2),lam=Math.atan2(Math.sinh(ep),Math.cos(xp));
+ let tau=taup,e=el.e,e2=el.e2;
+ for(let i=0;i<8;i++){const s=Math.sinh(e*Math.atanh(e*tau/Math.sqrt(1+tau*tau)));const ti=tau*Math.sqrt(1+s*s)-s*Math.sqrt(1+tau*tau);
+  tau+=(taup-ti)/Math.sqrt(1+ti*ti)*(1+(1-e2)*tau*tau)/((1-e2)*Math.sqrt(1+tau*tau));}
+ return [Math.atan(tau)/D2R,P.lon0+lam/D2R];}
+function tmScaleConv(latd,lond,P,el){const d=1e-5;const [E0,N0]=tmFwd(latd,lond,P,el),[E1,N1]=tmFwd(latd,lond+d,P,el),[E2,N2]=tmFwd(latd+d,lond,P,el);
+ const phi=latd*D2R,R=radii(phi,el);const k=Math.hypot(E1-E0,N1-N0)/(R.N*Math.cos(phi)*d*D2R);
+ const gam=Math.atan2(-(E2-E0),N2-N0); // angle from grid north to true north, + east of CM
+ return {k,gamma:gam/D2R};}
+const PROJ={SVY21:{name:"SVY21 / Singapore TM",ell:"WGS84",lat0:dms2deg(1,22,0),lon0:dms2deg(103,50,0),k0:1,FE:28001.642,FN:38744.572},
+ UTM48N:{name:"UTM zone 48N",ell:"WGS84",lat0:0,lon0:105,k0:0.9996,FE:500000,FN:0}};
+// Linear algebra
+function solve(A,b){const n=A.length,M=A.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+  if(Math.abs(M[c][c])<1e-15)throw new Error("Singular system: check the points are not all in a line");
+  for(let r=0;r<n;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}
+ return M.map((r,i)=>r[n]/r[i]);}
+function inv(A){const n=A.length,cols=[];for(let j=0;j<n;j++)cols.push(solve(A,A.map((_,i)=>i===j?1:0)));return A.map((_,i)=>cols.map(c=>c[i]));}
+function lsq(A,l){const m=A[0].length,N=[...Array(m)].map(()=>Array(m).fill(0)),u=Array(m).fill(0);
+ A.forEach((r,i)=>{for(let a=0;a<m;a++){u[a]+=r[a]*l[i];for(let b=0;b<m;b++)N[a][b]+=r[a]*r[b];}});
+ const x=solve(N,u);const v=A.map((r,i)=>r.reduce((s,a,j)=>s+a*x[j],0)-l[i]);const dof=A.length-m;
+ const s0=dof>0?Math.sqrt(v.reduce((s,a)=>s+a*a,0)/dof):NaN;return {x,v,dof,s0};}
+// Helmert 7-parameter (PV: position vector; CF: coordinate frame)
+function helmert(X,p,conv){const sg=conv==="CF"?-1:1;const rx=sg*p.rx*S2R,ry=sg*p.ry*S2R,rz=sg*p.rz*S2R,s=1+p.s*1e-6;
+ return [p.tx+s*(X[0]-rz*X[1]+ry*X[2]),p.ty+s*(rz*X[0]+X[1]-rx*X[2]),p.tz+s*(-ry*X[0]+rx*X[1]+X[2])];}
+const fmtg=(x,dp=3)=>isFinite(x)?x.toLocaleString("en-GB",{minimumFractionDigits:dp,maximumFractionDigits:dp}).replace(/,/g," "):"–";
+//if(typeof module!=="undefined")module.exports={ELL,ellp,radii,geo2xyz,xyz2geo,dms2deg,deg2dms,tmFwd,tmInv,tmScaleConv,PROJ,solve,inv,lsq,helmert};
+
+
+const renderers={};
+renderers["p1"]=function(){const sats=lines('d1t').map(l=>l.split(/[\s,;]+/).map(Number)).filter(s=>s.length>=2&&isFinite(s[0])&&isFinite(s[1]));
+ const a1=num('d1a'),a2=num('d1b'),oe=num('d1o'),mk=num('d1m'),inArc=az=>{const a=(a1%360+360)%360,b=(a2%360+360)%360,z=(az%360+360)%360;return a<=b?(z>=a&&z<=b):(z>=a||z<=b);},blk=s=>s[1]<mk||(inArc(s[0])&&s[1]<=oe);
+ const C=150,R=130,xy=(az,el)=>{const r=R*(90-el)/90;return [C+r*Math.sin(az*D2R),C-r*Math.cos(az*D2R)];};
+ let sh='';if(oe>0){const span=((a2-a1)%360+360)%360;let p='';for(let i=0;i<=40;i++){const q=xy(a1+span*i/40,0);p+=(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1);}for(let i=40;i>=0;i--){const q=xy(a1+span*i/40,oe);p+='L'+q[0].toFixed(1)+','+q[1].toFixed(1);}sh=`<path class="tail" d="${p}Z"/>`;}
+ let svg=`<svg class="plot sky" viewBox="0 0 300 300" style="max-width:320px;cursor:crosshair">${sh}<circle class="gridl" cx="${C}" cy="${C}" r="${R}" fill="none"/><circle class="gridl" cx="${C}" cy="${C}" r="${R*2/3}" fill="none"/><circle class="gridl" cx="${C}" cy="${C}" r="${R/3}" fill="none"/><circle cx="${C}" cy="${C}" r="${R*(90-mk)/90}" fill="none" style="stroke:var(--staff);stroke-dasharray:4 3"/><line class="gridl" x1="${C}" y1="${C-R}" x2="${C}" y2="${C+R}"/><line class="gridl" x1="${C-R}" y1="${C}" x2="${C+R}" y2="${C}"/><text x="${C-4}" y="14">N</text><text x="${C+R+6}" y="${C+4}">E</text><text x="${C-4}" y="296">S</text><text x="4" y="${C+4}">W</text>`;
+ const vis=[];sats.forEach(s=>{const q=xy(s[0],s[1]),b=blk(s);svg+=`<circle cx="${q[0]}" cy="${q[1]}" r="7" style="fill:${b?'var(--grid)':'var(--ink)'}"/>`;if(!b)vis.push(s);});svg+='</svg>';
+ if(vis.length<4)return svg+step(`Visible satellites: ${vis.length}. ${verdict(true,'Too few','')} at least four are needed for a position.`);
+ const A=vis.map(([az,el])=>[-Math.cos(el*D2R)*Math.sin(az*D2R),-Math.cos(el*D2R)*Math.cos(az*D2R),-Math.sin(el*D2R),1]),Nm=[0,1,2,3].map(i=>[0,1,2,3].map(j=>A.reduce((s,r)=>s+r[i]*r[j],0)));
+ let Q;try{Q=inv(Nm);}catch(e){return svg+bad('geometry too weak to compute DOP.');}const P=Math.sqrt(Q[0][0]+Q[1][1]+Q[2][2]);
+ return svg+step(`Visible satellites: <b>${vis.length}</b> of ${sats.length}`)+tbl(['DOP','Value'],[['GDOP',f(Math.sqrt(Q[0][0]+Q[1][1]+Q[2][2]+Q[3][3]),2)],['PDOP',f(P,2)],['HDOP',f(Math.sqrt(Q[0][0]+Q[1][1]),2)],['VDOP',f(Math.sqrt(Q[2][2]),2)]])+step(verdict(P>3,P>6?'Poor geometry':'Fair geometry','Good geometry')+' PDOP under 3 is good; above 6 is poor.');};
+renderers["p2"]=function(){const s=num('d2s'),r=num('d2r');if(!(s>r&&r>=0))return bad('the slant height must be longer than the radius.');const hv=Math.sqrt(s*s-r*r),o=num('d2o');
+ return step(`<span class="eq">h<sub>v</sub> = √(s² − r²)</span> = √(${f(s,4)}² − ${f(r,4)}²) = <b>${f(hv,4)} m</b>`)+step(`Height to the ARP = ${f(hv,4)} ${o<0?'−':'+'} ${f(Math.abs(o),4)} = <b>${f(hv+o,4)} m</b>`)+
+ step(`Entering ${f(s,3)} m as a vertical height would make every point <b>${f((s-hv)*1000,1)} mm too low</b>.`);};
+renderers["p3"]=function(){const L=[['GNSS height',num('d3h')],['Geoid model',num('d3n')],['Antenna height',num('d3a')],['Antenna model',num('d3p')],['Other',num('d3o')]].filter(x=>isFinite(x[1]));
+ const s=Math.sqrt(L.reduce((a,b)=>a+b[1]*b[1],0)),t=num('d3t'),ok=2*s<=t;
+ return tbl(['Source','σ (mm)','Share of variance'],L.map(([n,v])=>[n,f(v,1),s>0?f(v*v/s/s*100,1)+'%':'–']))+step(`<span class="eq">σ<sub>H</sub> = √(Σσ²)</span> = <b>${f(s,1)} mm</b>; 95% ≈ ±${f(2*s,1)} mm`)+
+ step(verdict(!ok,'Exceeds tolerance','Within tolerance')+(ok?' GNSS heighting can meet ±'+f(t,0)+' mm, with a benchmark check.':' Use a local correction surface tied to benchmarks, or levelling.'));};
+const defaults={};
+document.querySelectorAll(".panel").forEach(p=>{defaults[p.id]={};p.querySelectorAll("input,select,textarea").forEach(el=>defaults[p.id][el.id]=el.value);
+  p.addEventListener("input",()=>run(p.id));p.addEventListener("change",()=>run(p.id));});
+function run(id){try{$("o_"+id).innerHTML=renderers[id]();}catch(err){$("o_"+id).innerHTML=bad("calculation error: "+err.message);}}
+document.querySelectorAll(".reset").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.reset;Object.entries(defaults[id]).forEach(([k,v])=>$(k).value=v);run(id);}));
+const tabs=[...document.querySelectorAll('nav.rail button')];
+function show(id){tabs.forEach(t=>t.setAttribute("aria-selected",t.dataset.p===id?"true":"false"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id===id));run(id);
+  try{localStorage.setItem("gms5-tab",id)}catch(e){}}
+tabs.forEach(t=>t.addEventListener("click",()=>show(t.dataset.p)));
+document.querySelector("nav.rail").addEventListener("keydown",e=>{const i=tabs.findIndex(t=>t.getAttribute("aria-selected")==="true");
+  if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();const n=tabs[(i+1)%tabs.length];show(n.dataset.p);n.focus();}
+  if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();const n=tabs[(i-1+tabs.length)%tabs.length];show(n.dataset.p);n.focus();}});
+const root=document.documentElement;
+try{const th=localStorage.getItem("gms-theme");if(th)root.setAttribute("data-theme",th);}catch(e){}
+$("themeBtn").addEventListener("click",()=>{const dark=root.getAttribute("data-theme")?root.getAttribute("data-theme")==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+  const next=dark?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("gms-theme",next)}catch(e){}});
+const sk=$("o_p1");if(sk&&$("d1t"))sk.addEventListener("click",ev=>{const svg=ev.target.closest("svg.sky");if(!svg)return;const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+ const C=150,R=130,dx=q.x-C,dy=q.y-C,r=Math.hypot(dx,dy);const L=lines("d1t");
+ const idx=L.findIndex(l=>{const s=l.split(/[\s,;]+/).map(Number);const rr=R*(90-s[1])/90;return Math.hypot(C+rr*Math.sin(s[0]*D2R)-q.x,C-rr*Math.cos(s[0]*D2R)-q.y)<9;});
+ if(idx>=0)L.splice(idx,1);else{if(r>R)return;L.push(((Math.atan2(dx,-dy)/D2R+360)%360).toFixed(0)+" "+(90-90*r/R).toFixed(0));}
+ $("d1t").value=L.join("\n");run("p1");});
+Object.keys(renderers).forEach(run);
+let start=Object.keys(renderers)[0];
+const h0=location.hash.slice(1);if(h0&&renderers[h0])start=h0;else{try{const s=localStorage.getItem("gms5-tab");if(s&&renderers[s])start=s;}catch(e){}}
+show(start);
+
+</script>
+</body>
+</html>
