@@ -119,7 +119,7 @@ svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
 
 <div class="layout">
 <nav class="rail" role="tablist" aria-label="Calculators">
-  <button role="tab" data-p="p1" aria-selected="true"><span class="n">2</span><span>Geodetic → X, Y, Z</span></button><button role="tab" data-p="p2"><span class="n">2</span><span>X, Y, Z → geodetic</span></button><button role="tab" data-p="p3"><span class="n">2</span><span>Earth curvature</span></button><button role="tab" data-p="p4"><span class="n">3</span><span>Geoid grid interpolation</span></button><button role="tab" data-p="p5"><span class="n">4</span><span>GNSS height → reduced level</span></button><button role="tab" data-p="p6"><span class="n">4</span><span>Local geoid fit</span></button>
+  <button role="tab" data-p="p1" aria-selected="true"><span class="n">2</span><span>Geodetic → X, Y, Z</span></button><button role="tab" data-p="p2"><span class="n">2</span><span>X, Y, Z → geodetic</span></button><button role="tab" data-p="p3"><span class="n">2</span><span>Earth curvature</span></button><button role="tab" data-p="p4"><span class="n">3</span><span>Geoid grid interpolation</span></button><button role="tab" data-p="p7"><span class="n">3</span><span>SGEOID09 separation</span></button><button role="tab" data-p="p5"><span class="n">4</span><span>GNSS height → reduced level</span></button><button role="tab" data-p="p6"><span class="n">4</span><span>Local geoid fit</span></button>
 </nav>
 
 <main>
@@ -167,12 +167,23 @@ svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
     <div class="sheet" id="o_p4" aria-live="polite"></div>
   </div>
 </section>
-<section class="panel" id="p5" role="tabpanel">
-  <h2>Reduced level from GNSS height: H = h − N</h2>
-  <p class="q">Worked Example 4.1: BASE7. In Singapore, N comes from SLA's SGEOID09 service, valid only within mainland Singapore and not for cadastral, hydrographic or precise height work.</p>
+<section class="panel" id="p7" role="tabpanel">
+  <h2>SGEOID09: separation N* and reduced level from SVY21 coordinates</h2>
+  <p class="q">Section 3.5: SLA's published SGEOID09 polynomial. Opens with BASE7 (N* = 9.707 m, reduced level 17.117 m). SLA's online calculator remains the official service.</p>
   <div class="cols">
     <div class="inputs">
-      <label for="a5h">Ellipsoidal height h (m)</label><input id="a5h" type="number" step="any" value="26.824"><label for="a5n">Geoid separation N (m)</label><input id="a5n" type="number" step="any" value="9.711"><label for="a5c">Benchmark check: GNSS minus published level (mm, optional)</label><input id="a5c" type="number" step="any" value="0">
+      <label for="g7e">SVY21 Easting (m)</label><input id="g7e" type="number" step="any" value="27135.303"><label for="g7n">SVY21 Northing (m)</label><input id="g7n" type="number" step="any" value="38834.121"><label for="g7h">SVY21 ellipsoidal height h (m, optional)</label><input id="g7h" type="number" step="any" value="26.824">
+      <button class="reset" data-reset="p7" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p7" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p5" role="tabpanel">
+  <h2>Reduced level from GNSS height: H = h − N</h2>
+  <p class="q">Worked Example 4.1: BASE7 (published reduced level 17.117 m). In Singapore, N comes from SGEOID09 (operational accuracy 3 to 5 cm); use the SGEOID09 calculator or SLA's online service.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="a5h">Ellipsoidal height h (m)</label><input id="a5h" type="number" step="any" value="26.824"><label for="a5n">Geoid separation N (m)</label><input id="a5n" type="number" step="any" value="9.707"><label for="a5c">Benchmark check: GNSS minus published level (mm, optional)</label><input id="a5c" type="number" step="any" value="0">
       <button class="reset" data-reset="p5" type="button">Restore example values</button>
     </div>
     <div class="sheet" id="o_p5" aria-live="polite"></div>
@@ -289,6 +300,13 @@ renderers["p4"]=function(){const x=num('a4x'),y=num('a4y');if(!(x>=0&&x<=1&&y>=0
  const w=[(1-x)*(1-y),x*(1-y),(1-x)*y,x*y],n=[num('a4sw'),num('a4se'),num('a4nw'),num('a4ne')],N=w.reduce((s,a,i)=>s+a*n[i],0);
  return step(`<span class="eq">N = N<sub>SW</sub>(1−x)(1−y) + N<sub>SE</sub>x(1−y) + N<sub>NW</sub>(1−x)y + N<sub>NE</sub>xy</span>`)+
  tbl(['Corner','N (m)','Weight'],[['South-west',f(n[0],3),f(w[0],4)],['South-east',f(n[1],3),f(w[1],4)],['North-west',f(n[2],3),f(w[2],4)],['North-east',f(n[3],3),f(w[3],4)]])+step(`<b>N = ${f(N,3)} m</b>`);};
+renderers["p7"]=function(){const E=num('g7e'),N=num('g7n'),h=num('g7h'),e=(E-4813.123)/43462.405,n=(N-25542.573)/24037.684;
+ const Ns=8.94184+2.08529*e-0.16502*n-0.661429*e*e-0.139884*n*n+0.232462*Math.pow(e,6)*n;
+ let s=step(`<span class="eq">e = (E − 4813.123) / 43462.405</span> = ${f(e,5)}`)+step(`<span class="eq">n = (N − 25542.573) / 24037.684</span> = ${f(n,5)}`)+
+ step(`<span class="eq">N* = 8.94184 + 2.08529e − 0.16502n − 0.661429e² − 0.139884n² + 0.232462e⁶n</span>`)+step(`<b>N* = ${f(Ns,3)} m</b>`);
+ if(isFinite(h))s+=step(`<span class="eq">RL = h − N*</span> = ${f(h,3)} − ${f(Ns,3)} = <b>${f(h-Ns,3)} m</b> on the SHD`);
+ if(E<0||E>60000||N<15000||N>55000)s+=step(verdict(true,'Check','')+' the point appears to be outside the Singapore area covered by the model.');
+ return s+`<p class="note">Operational accuracy 3 to 5 cm (SLA). For heights better than that, level from SHD benchmarks.</p>`;};
 renderers["p5"]=function(){const h=num('a5h'),N=num('a5n'),c=num('a5c')||0,H=h-N;let s=step(`<span class="eq">H = h − N</span> = ${f(h,3)} − ${f(N,3)} = <b>${f(H,3)} m</b>`);
  if(c)s+=step(`With the benchmark check of ${sg(c,0)} mm applied as a local correction: <b>H = ${f(H-c/1000,3)} m</b>`);
  if(Math.abs(N)<1)s+=step(verdict(true,'Check','')+` N is near zero: in Singapore it is about 9.7 m. Is the geoid model set?`);return s;};
