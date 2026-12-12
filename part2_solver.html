@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Copyright (c) 2027 Yam Khoon Tor. All rights reserved.
+  Copyright (c) 2026 Yam Khoon Tor. All rights reserved.
   Companion app to "Geodesy Made Simple". Not to be copied for others,
   redistributed, sold or published, in original or modified form, without
   the written permission of the author. See COPYRIGHT.txt.
@@ -119,7 +119,7 @@ svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
 
 <div class="layout">
 <nav class="rail" role="tablist" aria-label="Calculators">
-  <button role="tab" data-p="p1" aria-selected="true"><span class="n">2</span><span>Geodetic → X, Y, Z</span></button><button role="tab" data-p="p2"><span class="n">2</span><span>X, Y, Z → geodetic</span></button><button role="tab" data-p="p3"><span class="n">2</span><span>Earth curvature</span></button><button role="tab" data-p="p4"><span class="n">3</span><span>Geoid grid interpolation</span></button><button role="tab" data-p="p7"><span class="n">3</span><span>SGEOID09 separation</span></button><button role="tab" data-p="p5"><span class="n">4</span><span>GNSS height → reduced level</span></button><button role="tab" data-p="p6"><span class="n">4</span><span>Local geoid fit</span></button>
+  <button role="tab" data-p="p1" aria-selected="true"><span class="n">2</span><span>Geodetic → X, Y, Z</span></button><button role="tab" data-p="p2"><span class="n">2</span><span>X, Y, Z → geodetic</span></button><button role="tab" data-p="p3"><span class="n">2</span><span>Earth curvature</span></button><button role="tab" data-p="p8"><span class="n">2</span><span>Distance and azimuth</span></button><button role="tab" data-p="p4"><span class="n">3</span><span>Geoid grid interpolation</span></button><button role="tab" data-p="p7"><span class="n">3</span><span>SGEOID09 separation</span></button><button role="tab" data-p="p5"><span class="n">4</span><span>GNSS height → reduced level</span></button><button role="tab" data-p="p6"><span class="n">4</span><span>Local geoid fit</span></button>
 </nav>
 
 <main>
@@ -154,6 +154,17 @@ svg.plot{width:100%;max-width:420px;height:auto;display:block;margin:8px 0}
       <button class="reset" data-reset="p3" type="button">Restore example values</button>
     </div>
     <div class="sheet" id="o_p3" aria-live="polite"></div>
+  </div>
+</section>
+<section class="panel" id="p8" role="tabpanel">
+  <h2>Distance and azimuth on the ellipsoid (Vincenty)</h2>
+  <p class="q">Section 2.8 and Worked Example 2.3: the inverse problem from BASE7 to a point near Changi, and the direct problem from BASE7. Latitudes south and longitudes west are negative.</p>
+  <div class="cols">
+    <div class="inputs">
+      <label for="v8e">Ellipsoid</label><select id="v8e"><option value="WGS84" selected>WGS84</option><option value="GRS80">GRS80</option></select><b style='font-size:.9rem'>Inverse: two points</b><div class="row2"><div><label for="v8p1">Latitude 1 (°)</label><input id="v8p1" type="number" step="any" value="1.367476504"></div><div><label for="v8l1">Longitude 1 (°)</label><input id="v8l1" type="number" step="any" value="103.825548674"></div></div><div class="row2"><div><label for="v8p2">Latitude 2 (°)</label><input id="v8p2" type="number" step="any" value="1.3644"></div><div><label for="v8l2">Longitude 2 (°)</label><input id="v8l2" type="number" step="any" value="103.9915"></div></div><b style='font-size:.9rem'>Direct: from point 1</b><div class="row2"><div><label for="v8az">Azimuth (°)</label><input id="v8az" type="number" step="any" value="45"></div><div><label for="v8s">Distance (m)</label><input id="v8s" type="number" step="any" value="5000"></div></div>
+      <button class="reset" data-reset="p8" type="button">Restore example values</button>
+    </div>
+    <div class="sheet" id="o_p8" aria-live="polite"></div>
   </div>
 </section>
 <section class="panel" id="p4" role="tabpanel">
@@ -208,7 +219,7 @@ BM6 4.0 2.1 35.402 25.744</textarea><b style='font-size:.9rem'>New point</b><div
 </main>
 </div>
 <p class="note">All computations run in your browser. Geodetic formulas follow the book and its appendices; map projections use the Krüger series.</p>
-<p class="note">Copyright © 2027 Yam Khoon Tor. All rights reserved. Companion to <i>Geodesy Made Simple</i>. For the reader’s own study and professional work only; not to be copied for others, redistributed, sold or published, in original or modified form, without the author’s written permission. Results are for education and guidance and should be checked independently; the author accepts no liability for their use. Official Singapore datum information is published by the Singapore Land Authority.</p>
+<p class="note">Copyright © 2026 Yam Khoon Tor. All rights reserved. Companion to <i>Geodesy Made Simple</i>. For the reader’s own study and professional work only; not to be copied for others, redistributed, sold or published, in original or modified form, without the author’s written permission. Results are for education and guidance and should be checked independently; the author accepts no liability for their use. Official Singapore datum information is published by the Singapore Land Authority.</p>
 </div>
 <script>
 // ---------- helpers ----------
@@ -296,6 +307,28 @@ renderers["p3"]=function(){const d=num('a3d'),k=num('a3k'),R=num('a3r');if(!(d>0
  const W=420,H=150,dm=d*1.15,cm=dm*dm/(2*R),xs=t=>30+(W-40)*t/dm,ys=v=>12+(H-40)*v/cm;let p1='',p2='';for(let i=0;i<=60;i++){const t=dm*i/60;p1+=(i?'L':'M')+xs(t).toFixed(1)+','+ys(t*t/(2*R)).toFixed(1);p2+=(i?'L':'M')+xs(t).toFixed(1)+','+ys(t*t/(2*R)*(1-k)).toFixed(1);}
  return step(`<span class="eq">c = d² / 2R</span> = ${f(d,0)}² / (2 × ${f(R,0)}) = <b>${f(c*1000,1)} mm</b>`)+step(`With refraction: <span class="eq">(1 − k) c</span> = <b>${f(c*(1-k)*1000,1)} mm</b>`)+
  `<svg class="plot" viewBox="0 0 ${W} ${H}"><line class="axis" x1="30" y1="12" x2="${W}" y2="12"/><path class="curve" d="${p1}"/><path class="curve" style="stroke:var(--staff);stroke-dasharray:6 4" d="${p2}"/><circle class="pt" cx="${xs(d)}" cy="${ys(c)}" r="4"/><text x="34" y="${H-6}">Line of sight at top; solid = curvature, dashed = with refraction</text></svg>`;};
+renderers["p8"]=function(){const el=ellp($('v8e').value),a=el.a,fl=el.f,b=el.b;
+ function inverse(p1,l1,p2,l2){const U1=Math.atan((1-fl)*Math.tan(p1*D2R)),U2=Math.atan((1-fl)*Math.tan(p2*D2R)),L=(l2-l1)*D2R;let lam=L,ss,cs,sig,sa,c2a,c2sm,it=0;
+  do{const sl=Math.sin(lam),cl=Math.cos(lam);ss=Math.hypot(Math.cos(U2)*sl,Math.cos(U1)*Math.sin(U2)-Math.sin(U1)*Math.cos(U2)*cl);if(ss===0)return {s:0,a1:0,a2:0};
+   cs=Math.sin(U1)*Math.sin(U2)+Math.cos(U1)*Math.cos(U2)*cl;sig=Math.atan2(ss,cs);sa=Math.cos(U1)*Math.cos(U2)*sl/ss;c2a=1-sa*sa;c2sm=c2a?cs-2*Math.sin(U1)*Math.sin(U2)/c2a:0;
+   const C=fl/16*c2a*(4+fl*(4-3*c2a)),lp=lam;lam=L+(1-C)*fl*sa*(sig+C*ss*(c2sm+C*cs*(-1+2*c2sm*c2sm)));if(Math.abs(lam-lp)<1e-13)break;}while(++it<200);
+  if(it>=200)throw new Error('no convergence: points nearly opposite on the Earth');
+  const u2=c2a*(a*a-b*b)/(b*b),A=1+u2/16384*(4096+u2*(-768+u2*(320-175*u2))),B=u2/1024*(256+u2*(-128+u2*(74-47*u2)));
+  const ds=B*ss*(c2sm+B/4*(cs*(-1+2*c2sm*c2sm)-B/6*c2sm*(-3+4*ss*ss)*(-3+4*c2sm*c2sm)));
+  return {s:b*A*(sig-ds),a1:(Math.atan2(Math.cos(U2)*Math.sin(lam),Math.cos(U1)*Math.sin(U2)-Math.sin(U1)*Math.cos(U2)*Math.cos(lam))/D2R+360)%360,
+   a2:(Math.atan2(Math.cos(U1)*Math.sin(lam),-Math.sin(U1)*Math.cos(U2)+Math.cos(U1)*Math.sin(U2)*Math.cos(lam))/D2R+360)%360};}
+ function direct(p1,l1,az,s){const U1=Math.atan((1-fl)*Math.tan(p1*D2R)),al=az*D2R,s1=Math.atan2(Math.tan(U1),Math.cos(al)),sa=Math.cos(U1)*Math.sin(al),c2a=1-sa*sa;
+  const u2=c2a*(a*a-b*b)/(b*b),A=1+u2/16384*(4096+u2*(-768+u2*(320-175*u2))),B=u2/1024*(256+u2*(-128+u2*(74-47*u2)));let sig=s/(b*A),c2sm,sp,i=0;
+  do{c2sm=Math.cos(2*s1+sig);const ds=B*Math.sin(sig)*(c2sm+B/4*(Math.cos(sig)*(-1+2*c2sm*c2sm)-B/6*c2sm*(-3+4*Math.sin(sig)**2)*(-3+4*c2sm*c2sm)));sp=sig;sig=s/(b*A)+ds;}while(Math.abs(sig-sp)>1e-14&&++i<100);
+  const tmp=Math.sin(U1)*Math.sin(sig)-Math.cos(U1)*Math.cos(sig)*Math.cos(al),p2=Math.atan2(Math.sin(U1)*Math.cos(sig)+Math.cos(U1)*Math.sin(sig)*Math.cos(al),(1-fl)*Math.hypot(sa,tmp));
+  const lam=Math.atan2(Math.sin(sig)*Math.sin(al),Math.cos(U1)*Math.cos(sig)-Math.sin(U1)*Math.sin(sig)*Math.cos(al)),C=fl/16*c2a*(4+fl*(4-3*c2a));
+  const L=lam-(1-C)*fl*sa*(sig+C*Math.sin(sig)*(c2sm+C*Math.cos(sig)*(-1+2*c2sm*c2sm)));return {p:p2/D2R,l:l1+L/D2R,a2:(Math.atan2(sa,-tmp)/D2R+360)%360};}
+ const p1=num('v8p1'),l1=num('v8l1'),p2=num('v8p2'),l2=num('v8l2');let r;try{r=inverse(p1,l1,p2,l2);}catch(e){return bad(e.message);}
+ const R=6371000,sph=2*R*Math.asin(Math.sqrt(Math.sin((p2-p1)*D2R/2)**2+Math.cos(p1*D2R)*Math.cos(p2*D2R)*Math.sin((l2-l1)*D2R/2)**2));
+ const d=direct(p1,l1,num('v8az'),num('v8s'));
+ return step(`<b>Inverse.</b> Geodesic distance s = <b>${f(r.s,3)} m</b>`)+step(`Forward azimuth at point 1 = <b>${deg2dms(r.a1,1)}</b>`)+step(`Azimuth at point 2 (continuing) = ${deg2dms(r.a2,1)}; reverse azimuth = <b>${deg2dms((r.a2+180)%360,1)}</b>`)+
+ step(`For comparison, a sphere of radius 6 371 km gives ${f(sph,3)} m (${sg(sph-r.s,3)} m).`)+
+ step(`<b>Direct.</b> From point 1 on azimuth ${f(num('v8az'),4)}° for ${f(num('v8s'),3)} m: latitude <b>${deg2dms(d.p)}</b> (${f(d.p,9)}°), longitude <b>${deg2dms(d.l)}</b> (${f(d.l,9)}°); azimuth at the end ${deg2dms(d.a2,1)}`);};
 renderers["p4"]=function(){const x=num('a4x'),y=num('a4y');if(!(x>=0&&x<=1&&y>=0&&y<=1))return bad('x and y must be between 0 and 1 (inside the cell).');
  const w=[(1-x)*(1-y),x*(1-y),(1-x)*y,x*y],n=[num('a4sw'),num('a4se'),num('a4nw'),num('a4ne')],N=w.reduce((s,a,i)=>s+a*n[i],0);
  return step(`<span class="eq">N = N<sub>SW</sub>(1−x)(1−y) + N<sub>SE</sub>x(1−y) + N<sub>NW</sub>(1−x)y + N<sub>NE</sub>xy</span>`)+

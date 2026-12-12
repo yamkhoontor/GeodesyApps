@@ -5,7 +5,7 @@ Geodesy Made Simple:
 What Every Surveyor Should Know in the Age of GNSS
 Companion Apps - Offline Version
 
-Copyright (c) 2027 Yam Khoon Tor. All rights reserved.
+Copyright (c) 2026 Yam Khoon Tor. All rights reserved.
 
 The apps in this folder (the HTML files, their program code, data and
 layout) are the copyright of the author. Readers of the book may use them
